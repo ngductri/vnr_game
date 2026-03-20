@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Điệp Khúc Khởi Nguyên - Chương I: Đại Mê Cung</title>
+    <style>
+        body { margin: 0; overflow: hidden; background-color: #000; font-family: 'Courier New', Courier, monospace; }
+        #game-canvas { display: block; width: 100vw; height: 100vh; transition: filter 0.3s ease; }
+        .vision-lens-active { filter: sepia(0.8) contrast(1.2) brightness(0.8) hue-rotate(-15deg); }
+        
+        #ui-layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; }
+        
+        #lens-overlay { display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; box-shadow: inset 0 0 100px rgba(139, 69, 19, 0.8); border: 2px solid rgba(210, 180, 140, 0.5); box-sizing: border-box; z-index: 1; }
+        
+        #crosshair { position: absolute; top: 50%; left: 50%; width: 10px; height: 10px; background-color: rgba(255, 255, 255, 0.9); border-radius: 50%; transform: translate(-50%, -50%); z-index: 10; box-shadow: 0 0 5px rgba(0,0,0,0.5); }
+        #minimap-container { position: absolute; top: 20px; right: 20px; width: 180px; height: 180px; border: 3px solid #d4af37; background-color: rgba(0, 0, 0, 0.7); box-shadow: 0 0 20px rgba(0,0,0,0.8); border-radius: 50%; overflow: hidden; display: none; z-index: 10; }
+        #minimap { width: 100%; height: 100%; }
+        #hud { padding: 20px; color: #fff; text-shadow: 1px 1px 2px #000; font-size: 18px; z-index: 10; position: relative; }
+
+        /* ICON NHÃN QUAN */
+        #lens-icon-container { position: absolute; bottom: 30px; right: 30px; width: 70px; height: 70px; background-color: rgba(0, 0, 0, 0.7); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 35px; z-index: 10; box-shadow: 0 0 15px rgba(0,0,0,0.8); transition: all 0.3s ease; border: 3px solid; pointer-events: auto; }
+        #lens-icon-container.ready { border-color: #00ff00; color: #00ff00; box-shadow: 0 0 20px rgba(0, 255, 0, 0.3); }
+        #lens-icon-container.active { border-color: #d4af37; color: transparent; box-shadow: 0 0 25px rgba(212, 175, 55, 0.9); animation: pulse 0.8s infinite alternate; }
+        #lens-icon-container.cooldown { border-color: #ff4444; color: transparent; opacity: 0.6; }
+        #lens-timer-text { position: absolute; font-size: 24px; font-weight: bold; color: white; text-shadow: 1px 1px 3px black; font-family: sans-serif; }
+        #lens-icon { position: absolute; }
+        
+        /* ICON SỔ GHI CHÉP */
+        #journal-icon-container { position: absolute; bottom: 30px; left: 30px; width: 70px; height: 70px; background-color: rgba(0, 0, 0, 0.7); border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 30px; z-index: 10; border: 2px solid #d4af37; cursor: pointer; pointer-events: auto; box-shadow: 0 0 15px rgba(0,0,0,0.8); transition: 0.2s; }
+        #journal-icon-container:hover { background-color: rgba(212, 175, 55, 0.3); }
+        .hotkey-hint { font-size: 14px; color: #d4af37; font-weight: bold; margin-top: -5px; font-family: sans-serif;}
+
+        @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.1); } }
+
+        #blocker { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.85); display: flex; flex-direction: column; align-items: center; justify-content: center; color: white; pointer-events: auto; z-index: 20; }
+        .game-title { font-size: 50px; margin-bottom: 5px; color: #d4af37; text-shadow: 2px 2px 4px #000; text-align: center;}
+        .game-subtitle { font-size: 20px; color: #aaaaaa; margin-bottom: 40px; }
+        .menu-btn { background-color: transparent; color: #d4af37; border: 2px solid #d4af37; padding: 12px 40px; margin: 10px; font-size: 20px; font-family: 'Courier New', monospace; font-weight: bold; cursor: pointer; transition: all 0.2s ease; width: 250px; text-transform: uppercase; }
+        .menu-btn:hover { background-color: #d4af37; color: #000; box-shadow: 0 0 15px rgba(212, 175, 55, 0.8); }
+        
+        #tutorial-modal { display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 650px; background-color: #1a1a1a; border: 2px solid #d4af37; color: white; padding: 30px; z-index: 30; pointer-events: auto;}
+        #tutorial-modal h2 { color: #d4af37; margin-top: 0; text-align: center; }
+        .tutorial-close-btn { position: absolute; top: 10px; right: 15px; background: none; border: none; color: #fff; font-size: 24px; cursor: pointer; }
+        .tutorial-close-btn:hover { color: #d4af37; }
+        .highlight { color: #d4af37; font-weight: bold; }
+
+        /* GIAO DIỆN CUỘN GIẤY LÚC NHẶT */
+        #scroll-ui { display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 450px; min-height: 400px; background-color: #f4e8c1; box-shadow: inset 0 0 50px rgba(139,69,19,0.5), 0 0 30px rgba(0,0,0,0.9); z-index: 50; padding: 40px 30px 60px 30px; box-sizing: border-box; text-align: center; color: #3e2723; font-family: 'Times New Roman', serif; border-radius: 3px; pointer-events: auto; }
+        #scroll-ui::before, #scroll-ui::after { content: ''; position: absolute; left: -15px; right: -15px; height: 20px; background: linear-gradient(to bottom, #8b4513, #5c2e0b); box-shadow: 0 5px 10px rgba(0,0,0,0.5); border-radius: 10px; }
+        #scroll-ui::before { top: -10px; }
+        #scroll-ui::after { bottom: -10px; }
+        #scroll-title { border-bottom: 2px dashed #8b4513; padding-bottom: 10px; margin-top: 10px; font-size: 24px; text-transform: uppercase; letter-spacing: 2px;}
+        #scroll-content { font-size: 32px; font-weight: bold; margin-top: 60px; font-style: italic; line-height: 1.4; }
+        #scroll-hint { position: absolute; bottom: 20px; width: 100%; left: 0; font-size: 16px; color: #8b4513; font-family: sans-serif; font-weight: bold; animation: blink 1.5s infinite; cursor: pointer; }
+
+        /* GIAO DIỆN SỔ GHI CHÉP (NHẤN J) */
+        #journal-ui { display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 550px; max-height: 75vh; background-color: #1a1a1a; border: 2px solid #d4af37; color: white; padding: 30px; z-index: 60; overflow-y: auto; box-shadow: 0 0 40px rgba(0,0,0,0.9); pointer-events: auto; }
+        #journal-ui h2 { color: #d4af37; margin-top: 0; text-align: center; border-bottom: 1px dashed #d4af37; padding-bottom: 15px; letter-spacing: 2px; }
+        #journal-list { margin-top: 20px; font-size: 18px; line-height: 1.6; }
+        .journal-item { background: rgba(212, 175, 55, 0.05); padding: 15px; margin-bottom: 12px; border-left: 4px solid #d4af37; font-style: italic; color: #e0e0e0; }
+        #journal-close { position: absolute; top: 10px; right: 15px; background: none; border: none; color: #fff; font-size: 24px; cursor: pointer; }
+        #journal-close:hover { color: #ff4444; }
+
+        /* GIAO DIỆN NHẬP MẬT KHẨU CỬA RA */
+        #password-ui { display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 450px; background-color: #1a1a1a; border: 2px solid #d4af37; color: white; padding: 30px; z-index: 70; text-align: center; pointer-events: auto; box-shadow: 0 0 30px rgba(0,0,0,0.9); }
+        #password-ui h2 { color: #d4af37; margin-top: 0; }
+        #password-hint { color: #aaaaaa; font-style: italic; margin-bottom: 15px; font-size: 16px; }
+        #password-input { width: 80%; padding: 12px; margin: 10px 0 20px 0; font-size: 20px; text-align: center; font-family: 'Courier New', monospace; font-weight: bold; background: #222; border: 1px solid #d4af37; color: #fff; outline: none; }
+        #password-btn { background-color: #d4af37; color: #000; border: none; padding: 10px 20px; font-size: 18px; font-weight: bold; cursor: pointer; transition: 0.2s; font-family: 'Courier New', monospace; text-transform: uppercase; }
+        #password-btn:hover { background-color: #fff; }
+        #password-close { position: absolute; top: 10px; right: 15px; background: none; border: none; color: #fff; font-size: 24px; cursor: pointer; }
+        #password-close:hover { color: #ff4444; }
+        #password-error { color: #ff4444; margin-top: 15px; display: none; font-weight: bold; }
+
+        /* BẢNG CẬP NHẬT NHIỆM VỤ MỚI */
+        #mission-update-ui { display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 500px; background-color: #1a1a1a; border: 2px solid #ff4444; color: white; padding: 30px; z-index: 80; text-align: center; pointer-events: auto; box-shadow: 0 0 40px rgba(255,0,0,0.6); }
+        #mission-update-ui h2 { color: #ff4444; margin-top: 0; letter-spacing: 1px;}
+        #btn-continue-mission { border-color: #ff4444; color: #ff4444; margin-top: 20px; }
+        #btn-continue-mission:hover { background-color: #ff4444; color: #000; box-shadow: 0 0 15px rgba(255, 68, 68, 0.8); }
+
+        #god-mode-indicator { display: none; margin-top: 10px; color: #ff00ff; font-weight: bold; font-family: monospace; letter-spacing: 1px; animation: blink 1s infinite; }
+    </style>
+    <script async src="https://unpkg.com/es-module-shims@1.8.0/dist/es-module-shims.js"></script>
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
+</head>
+<body>
+
+    <div id="tutorial-modal">
+        <button class="tutorial-close-btn" id="btn-close-tut">✖</button>
+        <h2>HƯỚNG DẪN NHIỆM VỤ</h2>
+        <p>Khu vực này đã được dọn sạch. Hãy tập trung thu thập tin tức!</p>
+        <hr style="border-color: #d4af37; margin: 20px 0;">
+        <ul style="line-height: 1.8; font-size: 18px;">
+            <li><span class="highlight">W, A, S, D</span>: Di chuyển | <span class="highlight">Chuột</span>: Nhìn xung quanh.</li>
+            <li>Có <span class="highlight">10 cuộn băng VHS</span> chứa thông điệp lịch sử. Nhấp <span class="highlight">Chuột Trái</span> để lấy.</li>
+            <li>Nhấn phím <span class="highlight">F</span> để kích hoạt Nhãn Quan nhìn xuyên tường dò tìm.</li>
+            <li>Nhấn phím <span class="highlight">J</span> để mở <b>Sổ Ghi Chép</b> xem lại các thông điệp đã nhặt.</li>
+            <li>Khi đủ 10 cuộn băng, <span class="highlight">Cánh Cửa Thoát Hiểm</span> sẽ phát sáng xuyên tường để dẫn đường cho bạn.</li>
+        </ul>
+    </div>
+
+    <div id="scroll-ui">
+        <div id="scroll-title">Giải mã băng từ</div>
+        <div id="scroll-content">Text</div>
+        <div id="scroll-hint">-- Nhấp chuột vào bất cứ đâu để đóng --</div>
+    </div>
+
+    <div id="journal-ui">
+        <button id="journal-close">✖</button>
+        <h2>SỔ GHI CHÉP TÌNH BÁO</h2>
+        <div id="journal-list">
+            <p style="color: #888; text-align: center; font-style: italic;">Chưa thu thập được manh mối nào...</p>
+        </div>
+    </div>
+
+    <div id="password-ui">
+        <button id="password-close">✖</button>
+        <h2>CÁNH CỬA ĐÓNG KÍN</h2>
+        <div id="password-hint">(Gợi ý: Hãy mở Sổ Ghi Chép [J] để xem lại dữ liệu và đoán mật khẩu)</div>
+        <input type="text" id="password-input" placeholder="Nhập mật khẩu..." autocomplete="off">
+        <br>
+        <button id="password-btn">MỞ KHÓA</button>
+        <div id="password-error">Mật khẩu không chính xác. Cửa vẫn đóng chặt!</div>
+    </div>
+
+    <div id="mission-update-ui">
+        <h2>⚠️ NHIỆM VỤ CẬP NHẬT ⚠️</h2>
+        <p style="font-size: 18px; line-height: 1.5;">Đồng chí đã thu thập đủ 10 cuốn băng dữ liệu!</p>
+        <p style="font-size: 18px; line-height: 1.5; color: #d4af37;">Hệ thống định vị đã kích hoạt.<br><b style="color: #ff4444;">Cánh Cửa Đỏ đang phát sáng chớp tắt xuyên tường</b>.<br>Hãy tìm đến đó và nhập mật khẩu để thoát.</p>
+        <button id="btn-continue-mission" class="menu-btn">RÕ!</button>
+    </div>
+
+    <div id="blocker">
+        <div class="game-title">ĐIỆP KHÚC KHỞI NGUYÊN<br>CHƯƠNG I: ĐẠI MÊ CUNG</div>
+        <div class="game-subtitle">Hà Nội, 1936.</div>
+        <button class="menu-btn" id="btn-start">Bắt Đầu</button>
+        <button class="menu-btn" id="btn-tutorial">Hướng Dẫn</button>
+    </div>
+
+    <div id="ui-layer">
+        <div id="lens-overlay"></div>
+        <div id="crosshair"></div>
+        <div id="minimap-container"><canvas id="minimap" width="180" height="180"></canvas></div>
+        
+        <div id="hud">
+            Dữ liệu thu thập: <span id="score" class="highlight">0 / 10</span>
+            <div id="god-mode-indicator">[ GOD MODE: BẬT ]</div>
+        </div>
+        
+        <div id="journal-icon-container" title="Nhấn J để mở Sổ Ghi Chép">
+            <div>📜</div>
+            <div class="hotkey-hint">[ J ]</div>
+        </div>
+
+        <div id="lens-icon-container" class="ready" style="display: none;">
+            <div id="lens-icon">👁️</div>
+            <div id="lens-timer-text"></div>
+        </div>
+    </div>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
+
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x2a2a2a); 
+        scene.fog = new THREE.Fog(0x2a2a2a, 5, 50); 
+
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(0, 1.6, 35); 
+
+        const renderer = new THREE.WebGLRenderer({ antialias: false });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.domElement.id = 'game-canvas';
+        document.body.appendChild(renderer.domElement);
+
+        const controls = new PointerLockControls(camera, document.body);
+        const blocker = document.getElementById('blocker');
+        const minimapContainer = document.getElementById('minimap-container');
+        const modalTut = document.getElementById('tutorial-modal');
+        const lensIconContainerUI = document.getElementById('lens-icon-container');
+        const journalIconContainerUI = document.getElementById('journal-icon-container');
+        
+        const scrollUI = document.getElementById('scroll-ui');
+        const scrollContent = document.getElementById('scroll-content');
+
+        const passUI = document.getElementById('password-ui');
+        const passInput = document.getElementById('password-input');
+        const passBtn = document.getElementById('password-btn');
+        const passClose = document.getElementById('password-close');
+        const passError = document.getElementById('password-error');
+        
+        const journalUI = document.getElementById('journal-ui');
+        const journalList = document.getElementById('journal-list');
+        const journalClose = document.getElementById('journal-close');
+
+        const missionUpdateUI = document.getElementById('mission-update-ui');
+
+        let isPasswordPrompt = false;
+        let isReading = false;
+        let isJournalOpen = false;
+        let isMissionUpdateOpen = false;
+        let isDoorGlowActive = false;
+        let score = 0; const totalDocs = 10;
+        const collectedMessages = []; 
+
+        let godMode = false;
+        let keyBuffer = "";
+        const godModeIndicator = document.getElementById('god-mode-indicator');
+
+        document.getElementById('btn-start').addEventListener('click', () => { controls.lock(); });
+        document.getElementById('btn-tutorial').addEventListener('click', () => { modalTut.style.display = 'block'; });
+        document.getElementById('btn-close-tut').addEventListener('click', () => { modalTut.style.display = 'none'; });
+
+        function toggleGodMode() {
+            godMode = !godMode;
+            if (godMode) {
+                godModeIndicator.style.display = 'block';
+                interactables.forEach(obj => { 
+                    if (obj.userData.isDocument && !obj.userData.collected) obj.material = glowDocMat; 
+                });
+            } else {
+                godModeIndicator.style.display = 'none';
+                if (lensState !== 'ACTIVE') {
+                    interactables.forEach(obj => { 
+                        if (obj.userData.isDocument && !obj.userData.collected) obj.material = normalDocMat; 
+                    });
+                }
+            }
+        }
+
+        // --- CÁC HÀM XỬ LÝ UI ---
+        function toggleJournal() {
+            isJournalOpen = !isJournalOpen;
+            if (isJournalOpen) {
+                if (collectedMessages.length === 0) {
+                    journalList.innerHTML = '<p style="color: #888; text-align: center; font-style: italic;">Chưa thu thập được manh mối nào...</p>';
+                } else {
+                    journalList.innerHTML = collectedMessages.map((msg, idx) => `<div class="journal-item"><b>Manh mối ${idx + 1}:</b> ${msg}</div>`).join('');
+                }
+                journalUI.style.display = 'block';
+                document.exitPointerLock(); 
+            } else {
+                journalUI.style.display = 'none';
+                controls.lock(); 
+            }
+        }
+
+        journalIconContainerUI.addEventListener('click', () => {
+            if (!isJournalOpen && !isReading && !isPasswordPrompt && !isMissionUpdateOpen) toggleJournal();
+        });
+        journalClose.addEventListener('click', () => {
+            if (isJournalOpen) toggleJournal();
+        });
+
+        document.getElementById('btn-continue-mission').addEventListener('click', () => {
+            isMissionUpdateOpen = false;
+            missionUpdateUI.style.display = 'none';
+            controls.lock();
+        });
+
+        passBtn.addEventListener('click', () => {
+            const pwd = passInput.value.trim().toLowerCase();
+            if (pwd === 'đại hội vi' || pwd === 'dai hoi vi') {
+                alert("Mật khẩu chính xác! Cánh cửa lịch sử đã mở ra... Đang chuyển sang màn tiếp theo.");
+                window.location.href = 'man2.html';
+            } else {
+                passError.style.display = 'block';
+            }
+        });
+
+        passClose.addEventListener('click', () => {
+            passUI.style.display = 'none';
+            isPasswordPrompt = false;
+            controls.lock();
+        });
+
+        controls.addEventListener('lock', () => { 
+            if (isPasswordPrompt) { isPasswordPrompt = false; passUI.style.display = 'none'; }
+            if (isReading) { isReading = false; scrollUI.style.display = 'none'; }
+            if (isJournalOpen) { isJournalOpen = false; journalUI.style.display = 'none'; }
+            if (isMissionUpdateOpen) { isMissionUpdateOpen = false; missionUpdateUI.style.display = 'none'; }
+
+            blocker.style.display = 'none'; modalTut.style.display = 'none';
+            minimapContainer.style.display = 'block'; 
+            lensIconContainerUI.style.display = 'flex';
+            journalIconContainerUI.style.display = 'flex';
+            document.getElementById('btn-start').innerText = "Tiếp Tục"; 
+        });
+
+        controls.addEventListener('unlock', () => { 
+            if (!isPasswordPrompt && !isReading && !isJournalOpen && !isMissionUpdateOpen) {
+                blocker.style.display = 'flex'; 
+                minimapContainer.style.display = 'none'; 
+                lensIconContainerUI.style.display = 'none';
+                journalIconContainerUI.style.display = 'none';
+            } else {
+                minimapContainer.style.display = 'none'; 
+                lensIconContainerUI.style.display = 'none';
+                journalIconContainerUI.style.display = 'none';
+            }
+        });
+
+        scene.add(controls.getObject()); 
+
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.4); scene.add(ambientLight);
+        const lanternLight = new THREE.PointLight(0xffddaa, 1.5, 25);
+        camera.add(lanternLight); 
+
+        const mapGrid = [
+            "WWWWWWWEWWWWWWW",  
+            "W.D.......W.D.W",
+            "W.WWWWW.W.W.W.W",
+            "W.D...W.W.W.H.W",
+            "WWWWW.W.W.W.WWW",
+            "W...W.W...W...W",
+            "W.W.W.WWWWWWW.W",
+            "W.W.......D...W",
+            "W.WWWWWWW.W.W.W",
+            "W.H...W.D.W.W.W",
+            "W.WWW.W.WWW.W.W",
+            "W.D.W.W...W...W",
+            "W.W.W.WWWWW.W.W",
+            "W.D.......D...W",
+            "WWWWWWW WWWWWWW"
+        ];
+
+        const floor = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshLambertMaterial({ color: 0x444444 }));
+        floor.rotation.x = -Math.PI / 2; scene.add(floor);
+
+        const wallMaterial = new THREE.MeshLambertMaterial({ color: 0x5a4d41 }); 
+        const boxes = [];
+        const interactables = []; 
+        
+        const tileSize = 4; const rows = mapGrid.length; const cols = mapGrid[0].length;
+        const offsetX = Math.floor(cols / 2); const offsetZ = Math.floor(rows / 2); 
+
+        const docGeometry = new THREE.BoxGeometry(0.6, 0.1, 0.4); 
+        const normalDocMat = new THREE.MeshStandardMaterial({ color: 0x151515, roughness: 0.4 }); 
+        const glowDocMat = new THREE.MeshBasicMaterial({ 
+            color: 0xffd700, 
+            depthTest: false, 
+            depthWrite: false,
+            transparent: true,
+            opacity: 0.9
+        }); 
+
+        const glowDoorMat = new THREE.MeshBasicMaterial({
+            color: 0xff3333,
+            depthTest: false,
+            depthWrite: false,
+            transparent: true,
+            opacity: 0.9
+        });
+
+        const realTextMap = { 
+            0: "Đổi mới (Đổi Mới)", 
+            3: "Kinh tế thị trường định hướng xã hội chủ nghĩa", 
+            5: "Xóa bỏ cơ chế bao cấp", 
+            6: "Mở cửa và hội nhập kinh tế", 
+            9: "Cải cách kinh tế – chuyển đổi mô hình phát triển" 
+        };
+        let itemCount = 0;
+
+        for (let i = 0; i < rows; i++) {
+            for (let j = 0; j < cols; j++) {
+                const char = mapGrid[i][j];
+                const x = (j - offsetX) * tileSize;
+                const z = (i - offsetZ) * tileSize;
+
+                if (char === 'W') {
+                    const mesh = new THREE.Mesh(new THREE.BoxGeometry(tileSize, 5, tileSize), wallMaterial);
+                    mesh.position.set(x, 2.5, z);
+                    scene.add(mesh);
+                    boxes.push({ mesh: mesh, x: x, z: z, w: tileSize, d: tileSize }); 
+                } else if (char === 'E') {
+                    const doorMat = new THREE.MeshLambertMaterial({ color: 0x8b0000 }); 
+                    const door = new THREE.Mesh(new THREE.BoxGeometry(tileSize, 5, 0.5), doorMat);
+                    door.position.set(x, 2.5, z);
+                    door.userData = { isDoor: true };
+                    scene.add(door);
+                    interactables.push(door);
+                    boxes.push({ mesh: door, x: x, z: z, w: tileSize, d: 0.5 }); 
+                } else if (char === 'D' || char === 'H') {
+                    const doc = new THREE.Mesh(docGeometry, normalDocMat);
+                    doc.position.set(x, 1.0, z); 
+                    doc.renderOrder = 999; 
+                    
+                    let isRealData = false;
+                    let message = "";
+                    if (realTextMap[itemCount] !== undefined) {
+                        isRealData = true;
+                        message = realTextMap[itemCount];
+                    }
+
+                    doc.userData = { 
+                        isDocument: true, 
+                        collected: false, 
+                        isHidden: char === 'H',
+                        isRealData: isRealData,
+                        message: message,
+                        baseY: 1.0 
+                    };
+                    scene.add(doc);
+                    interactables.push(doc); 
+                    
+                    itemCount++;
+                }
+            }
+        }
+
+        const wallBoxes = boxes.map(b => new THREE.Box3().setFromObject(b.mesh));
+
+        let lensState = 'READY'; 
+        let lensTimer = 0;
+        let lensInterval;
+
+        const lensTimerText = document.getElementById('lens-timer-text');
+        const lensIcon = document.getElementById('lens-icon');
+
+        const setLensVisuals = (active) => {
+            document.getElementById('game-canvas').classList.toggle('vision-lens-active', active);
+            document.getElementById('lens-overlay').style.display = active ? 'block' : 'none';
+            scene.fog.color.setHex(active ? 0x4a3b2c : 0x2a2a2a); 
+            interactables.forEach(obj => { 
+                if (obj.userData.isDocument && !obj.userData.collected) {
+                    obj.material = (active || godMode) ? glowDocMat : normalDocMat; 
+                }
+            });
+        };
+
+        const activateLens = () => {
+            if (lensState !== 'READY' || isReading || isPasswordPrompt || isJournalOpen || isMissionUpdateOpen) return;
+
+            lensState = 'ACTIVE';
+            lensTimer = 5;
+            setLensVisuals(true);
+            
+            lensIconContainerUI.className = 'active';
+            lensIcon.style.display = 'none';
+            lensTimerText.innerText = lensTimer;
+
+            clearInterval(lensInterval);
+            lensInterval = setInterval(() => {
+                lensTimer--;
+                
+                if (lensState === 'ACTIVE') {
+                    if (lensTimer > 0) {
+                        lensTimerText.innerText = lensTimer;
+                    } else {
+                        setLensVisuals(false);
+                        lensState = 'COOLDOWN';
+                        lensTimer = 30;
+                        lensIconContainerUI.className = 'cooldown';
+                        lensTimerText.innerText = lensTimer;
+                    }
+                } else if (lensState === 'COOLDOWN') {
+                    if (lensTimer > 0) {
+                        lensTimerText.innerText = lensTimer;
+                    } else {
+                        lensState = 'READY';
+                        clearInterval(lensInterval);
+                        lensIconContainerUI.className = 'ready';
+                        lensIcon.style.display = 'block';
+                        lensTimerText.innerText = "";
+                    }
+                }
+            }, 1000);
+        };
+
+        const raycaster = new THREE.Raycaster();
+        
+        document.addEventListener('mousedown', (e) => { 
+            if (isReading) {
+                isReading = false;
+                scrollUI.style.display = 'none';
+                
+                if (score >= totalDocs && !isDoorGlowActive) {
+                    isDoorGlowActive = true;
+                    
+                    const doorObj = interactables.find(obj => obj.userData.isDoor);
+                    if (doorObj) {
+                        doorObj.material = glowDoorMat;
+                        doorObj.renderOrder = 999;
+                    }
+
+                    isMissionUpdateOpen = true;
+                    missionUpdateUI.style.display = 'block';
+                    document.exitPointerLock(); 
+                } else {
+                    controls.lock(); 
+                }
+                return; 
+            }
+
+            if (e.button !== 0 || !controls.isLocked || isPasswordPrompt || isJournalOpen || isMissionUpdateOpen) return;
+            
+            raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
+            const intersects = raycaster.intersectObjects(interactables);
+            
+            if (intersects.length > 0 && intersects[0].distance < 6) { 
+                const obj = intersects[0].object;
+
+                if (obj.userData.isDocument && !obj.userData.collected) {
+                    obj.userData.collected = true; 
+                    obj.visible = false; 
+                    score++; 
+                    document.getElementById('score').innerText = `${score} / ${totalDocs}`;
+
+                    if (obj.userData.isRealData) {
+                        collectedMessages.push(obj.userData.message);
+                        isReading = true;
+                        scrollContent.innerText = obj.userData.message;
+                        scrollUI.style.display = 'block';
+                        document.exitPointerLock(); 
+                    } else {
+                        if (score >= totalDocs && !isDoorGlowActive) {
+                            isDoorGlowActive = true;
+                            
+                            const doorObj = interactables.find(obj => obj.userData.isDoor);
+                            if (doorObj) {
+                                doorObj.material = glowDoorMat;
+                                doorObj.renderOrder = 999;
+                            }
+
+                            isMissionUpdateOpen = true;
+                            missionUpdateUI.style.display = 'block';
+                            document.exitPointerLock(); 
+                        }
+                    }
+                }
+                
+                else if (obj.userData.isDoor) {
+                    isPasswordPrompt = true;
+                    passInput.value = '';
+                    passError.style.display = 'none';
+                    passUI.style.display = 'block';
+                    document.exitPointerLock(); 
+                    setTimeout(() => passInput.focus(), 100);
+                }
+            }
+        });
+
+        const mapCtx = document.getElementById('minimap').getContext('2d');
+        const mapW = 180, mapH = 180; const scale = 5; const renderDistance = 25; 
+
+        function drawMinimap() {
+            mapCtx.clearRect(0, 0, mapW, mapH); mapCtx.save(); mapCtx.translate(mapW / 2, mapH / 2); 
+            let px = controls.getObject().position.x; let pz = controls.getObject().position.z;
+            mapCtx.translate(-px * scale, -pz * scale); 
+
+            mapCtx.fillStyle = '#6a5d4a';
+            boxes.forEach(b => { 
+                if (Math.abs(b.x - px) < renderDistance && Math.abs(b.z - pz) < renderDistance) { 
+                    if(b.mesh.userData && b.mesh.userData.isDoor) mapCtx.fillStyle = '#8b0000'; 
+                    else mapCtx.fillStyle = '#6a5d4a';
+                    mapCtx.fillRect((b.x - b.w/2) * scale, (b.z - b.d/2) * scale, b.w * scale, b.d * scale); 
+                } 
+            });
+
+            if (lensState === 'ACTIVE' || godMode) {
+                mapCtx.fillStyle = '#ffd700';
+                interactables.forEach(obj => { 
+                    if (obj.userData.isDocument && !obj.userData.collected && !obj.userData.isHidden && Math.abs(obj.position.x - px) < renderDistance && Math.abs(obj.position.z - pz) < renderDistance) { 
+                        mapCtx.beginPath(); mapCtx.arc(obj.position.x * scale, obj.position.z * scale, 4, 0, Math.PI * 2); mapCtx.fill(); 
+                    } 
+                });
+            }
+            
+            mapCtx.restore();
+
+            mapCtx.fillStyle = '#ff4444'; mapCtx.beginPath(); mapCtx.arc(mapW/2, mapH/2, 4, 0, Math.PI * 2); mapCtx.fill();
+            let dir = new THREE.Vector3(); camera.getWorldDirection(dir); 
+            mapCtx.strokeStyle = 'rgba(255, 68, 68, 0.8)'; mapCtx.lineWidth = 2; mapCtx.beginPath(); mapCtx.moveTo(mapW/2, mapH/2); mapCtx.lineTo(mapW/2 + dir.x * 20, mapH/2 + dir.z * 20); mapCtx.stroke();
+        }
+
+        const moveState = { forward: false, backward: false, left: false, right: false };
+        const velocity = new THREE.Vector3(); const direction = new THREE.Vector3(); let prevTime = performance.now();
+
+        document.addEventListener('keydown', (e) => { 
+            if (e.key) {
+                keyBuffer += e.key.toLowerCase();
+                if (keyBuffer.length > 3) keyBuffer = keyBuffer.slice(-3);
+                if (keyBuffer === 'vnr') {
+                    toggleGodMode();
+                    keyBuffer = ""; 
+                }
+            }
+
+            if (isReading || isPasswordPrompt || isJournalOpen || isMissionUpdateOpen) return; 
+            switch (e.code) { 
+                case 'KeyW': moveState.forward=true; break; 
+                case 'KeyA': moveState.left=true; break; 
+                case 'KeyS': moveState.backward=true; break; 
+                case 'KeyD': moveState.right=true; break; 
+                case 'KeyF': activateLens(); break; 
+                case 'KeyJ': toggleJournal(); break; 
+            } 
+        });
+        document.addEventListener('keyup', (e) => { 
+            switch (e.code) { 
+                case 'KeyW': moveState.forward=false; break; 
+                case 'KeyA': moveState.left=false; break; 
+                case 'KeyS': moveState.backward=false; break; 
+                case 'KeyD': moveState.right=false; break; 
+            } 
+        });
+        window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const time = performance.now();
+            
+            interactables.forEach(obj => {
+                if (obj.userData.isDocument && !obj.userData.collected) {
+                    obj.rotation.y += 0.02;
+                    obj.rotation.x += 0.01; 
+                    obj.position.y = obj.userData.baseY + Math.sin(time * 0.003 + obj.position.x) * 0.2;
+                }
+            });
+
+            if (isDoorGlowActive) {
+                const doorObj = interactables.find(obj => obj.userData.isDoor);
+                if (doorObj) {
+                    doorObj.material.opacity = 0.6 + Math.sin(time * 0.005) * 0.4;
+                }
+            }
+
+            if (controls.isLocked && !isReading && !isPasswordPrompt && !isJournalOpen && !isMissionUpdateOpen) {
+                const delta = Math.min((time - prevTime) / 1000, 0.05);
+                
+                velocity.x -= velocity.x * 10.0 * delta; velocity.z -= velocity.z * 10.0 * delta;
+                direction.z = Number(moveState.forward) - Number(moveState.backward); direction.x = Number(moveState.right) - Number(moveState.left); direction.normalize(); 
+                
+                const speed = godMode ? 50.0 : 40.0; 
+                if (moveState.forward || moveState.backward) velocity.z -= direction.z * speed * delta;
+                if (moveState.left || moveState.right) velocity.x -= direction.x * speed * delta;
+
+                const pSize = 0.8; 
+                const oldX = controls.getObject().position.x; const oldZ = controls.getObject().position.z;
+                
+                controls.moveForward(-velocity.z * delta);
+                let pBox = new THREE.Box3().setFromCenterAndSize(controls.getObject().position, new THREE.Vector3(pSize, 1.6, pSize));
+                
+                if (!godMode) {
+                    for (let wBox of wallBoxes) { if (pBox.intersectsBox(wBox)) { controls.getObject().position.z = oldZ; velocity.z = 0; break; } }
+                }
+
+                const currentZ = controls.getObject().position.z;
+                controls.moveRight(-velocity.x * delta);
+                pBox.setFromCenterAndSize(controls.getObject().position, new THREE.Vector3(pSize, 1.6, pSize));
+                
+                if (!godMode) {
+                    for (let wBox of wallBoxes) { if (pBox.intersectsBox(wBox)) { controls.getObject().position.x = oldX; controls.getObject().position.z = currentZ; velocity.x = 0; break; } }
+                }
+
+                if (controls.getObject().position.y < 1.6) controls.getObject().position.y = 1.6;
+
+                drawMinimap(); 
+            }
+            prevTime = time; renderer.render(scene, camera);
+        }
+        animate();
+    </script>
+</body>
+</html>
