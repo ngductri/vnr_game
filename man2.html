@@ -10,16 +10,40 @@
         
         #ui-layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; }
         
-        #crosshair { position: absolute; top: 50%; left: 50%; width: 16px; height: 16px; background-color: transparent; border: 2px solid rgba(0, 238, 255, 0.8); border-radius: 2px; transform: translate(-50%, -50%); z-index: 10; transition: transform 0.05s ease, border-color 0.05s ease; box-shadow: 0 0 10px rgba(0, 238, 255, 0.5); display: none; }
-        #crosshair::before, #crosshair::after { content: ''; position: absolute; background: rgba(0, 238, 255, 0.8); }
-        #crosshair::before { top: 7px; left: -2px; width: 20px; height: 2px; }
-        #crosshair::after { top: -2px; left: 7px; width: 2px; height: 20px; }
+        #crosshair { 
+            position: absolute; top: 50%; left: 50%; 
+            width: 10px; height: 10px; 
+            background-color: transparent; 
+            border: 2px solid rgba(255, 255, 255, 0.8); 
+            border-radius: 50%; 
+            transform: translate(-50%, -50%); 
+            z-index: 10; 
+            transition: all 0.2s ease; 
+            box-shadow: 0 0 5px rgba(255, 255, 255, 0.5); 
+            display: none; 
+        }
+        #crosshair::before, #crosshair::after { content: none; } 
+        
+        #crosshair.armed {
+            width: 16px; height: 16px;
+            border-color: rgba(0, 238, 255, 0.8);
+            border-radius: 2px;
+            box-shadow: 0 0 10px rgba(0, 238, 255, 0.5);
+        }
+        #crosshair.armed::before, #crosshair.armed::after { content: ''; position: absolute; background: rgba(0, 238, 255, 0.8); }
+        #crosshair.armed::before { top: 7px; left: -2px; width: 20px; height: 2px; }
+        #crosshair.armed::after { top: -2px; left: 7px; width: 2px; height: 20px; }
+        
         .crosshair-fire { transform: translate(-50%, -50%) scale(1.3) !important; border-color: #fff !important; }
         
-        #flash-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0, 238, 255, 0.03); pointer-events: none; opacity: 0; transition: opacity 0.1s ease-out; z-index: 5; }
+        #flash-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0, 238, 255, 0.03); pointer-events: none; opacity: 0; transition: background-color 0.1s, opacity 0.1s ease-out; z-index: 5; }
 
         .hp-bar-container { position: absolute; width: 80px; height: 8px; background: rgba(0,0,0,0.8); border: 2px solid #fff; transform: translate(-50%, -50%); pointer-events: none; z-index: 15; display: none; border-radius: 4px; overflow: hidden; box-shadow: 0 0 10px rgba(0,0,0,0.5);}
         .hp-bar-fill { width: 100%; height: 100%; background: #ff3333; transition: width 0.1s linear; }
+
+        #player-hp-bg { position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%); width: 400px; height: 20px; background: rgba(0,0,0,0.7); border: 2px solid #00eeff; z-index: 10; border-radius: 5px; box-shadow: 0 0 15px rgba(0,238,255,0.4); display: none; }
+        #player-hp-fill { width: 100%; height: 100%; background: linear-gradient(90deg, #ff0055, #00eeff); transition: width 0.2s ease-out; }
+        #player-hp-label { position: absolute; top: -25px; left: 50%; transform: translateX(-50%); color: #00eeff; font-weight: bold; font-family: monospace; font-size: 16px; text-shadow: 0 0 5px #00eeff; }
 
         #minimap-container { position: absolute; top: 20px; right: 20px; width: 180px; height: 180px; border: 3px solid #00eeff; background-color: rgba(10, 15, 30, 0.8); box-shadow: 0 0 20px rgba(0,238,255,0.3); border-radius: 50%; overflow: hidden; display: none; z-index: 10; }
         #minimap { width: 100%; height: 100%; }
@@ -44,18 +68,18 @@
         .tutorial-close-btn:hover { color: #00eeff; }
         .highlight { color: #00eeff; font-weight: bold; }
 
-        #scroll-ui { display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 450px; min-height: 400px; background-color: #f4e8c1; box-shadow: inset 0 0 50px rgba(139,69,19,0.5), 0 0 30px rgba(0,0,0,0.9); z-index: 50; padding: 40px 30px 60px 30px; box-sizing: border-box; text-align: center; color: #3e2723; font-family: 'Times New Roman', serif; border-radius: 3px; pointer-events: auto; }
+        #scroll-ui { display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 550px; min-height: 400px; background-color: #f4e8c1; box-shadow: inset 0 0 50px rgba(139,69,19,0.5), 0 0 30px rgba(0,0,0,0.9); z-index: 50; padding: 40px 30px 60px 30px; box-sizing: border-box; text-align: center; color: #3e2723; font-family: 'Times New Roman', serif; border-radius: 3px; pointer-events: auto; }
         #scroll-ui::before, #scroll-ui::after { content: ''; position: absolute; left: -15px; right: -15px; height: 20px; background: linear-gradient(to bottom, #8b4513, #5c2e0b); box-shadow: 0 5px 10px rgba(0,0,0,0.5); border-radius: 10px; }
         #scroll-ui::before { top: -10px; }
         #scroll-ui::after { bottom: -10px; }
         #scroll-title { border-bottom: 2px dashed #8b4513; padding-bottom: 10px; margin-top: 10px; font-size: 24px; text-transform: uppercase; letter-spacing: 2px;}
-        #scroll-content { font-size: 32px; font-weight: bold; margin-top: 60px; font-style: italic; line-height: 1.4; }
+        #scroll-content { font-size: 26px; font-weight: bold; margin-top: 40px; font-style: italic; line-height: 1.6; white-space: pre-wrap; }
         #scroll-hint { position: absolute; bottom: 20px; width: 100%; left: 0; font-size: 16px; color: #8b4513; font-family: sans-serif; font-weight: bold; animation: blink 1.5s infinite; cursor: pointer; }
 
-        #journal-ui { display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 550px; max-height: 75vh; background-color: rgba(15, 23, 42, 0.95); border: 2px solid #00eeff; color: white; padding: 30px; z-index: 60; overflow-y: auto; box-shadow: 0 0 40px rgba(0,238,255,0.4); pointer-events: auto; }
+        #journal-ui { display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 600px; max-height: 75vh; background-color: rgba(15, 23, 42, 0.95); border: 2px solid #00eeff; color: white; padding: 30px; z-index: 60; overflow-y: auto; box-shadow: 0 0 40px rgba(0,238,255,0.4); pointer-events: auto; }
         #journal-ui h2 { color: #00eeff; margin-top: 0; text-align: center; border-bottom: 1px dashed #00eeff; padding-bottom: 15px; letter-spacing: 2px; }
         #journal-list { margin-top: 20px; font-size: 18px; line-height: 1.6; }
-        .journal-item { background: rgba(0, 238, 255, 0.1); padding: 15px; margin-bottom: 12px; border-left: 4px solid #00eeff; font-style: italic; color: #e0e0e0; }
+        .journal-item { background: rgba(0, 238, 255, 0.1); padding: 15px; margin-bottom: 12px; border-left: 4px solid #00eeff; font-style: italic; color: #e0e0e0; white-space: pre-wrap; }
         #journal-close { position: absolute; top: 10px; right: 15px; background: none; border: none; color: #fff; font-size: 24px; cursor: pointer; }
         #journal-close:hover { color: #ff4444; }
 
@@ -94,10 +118,10 @@
         <hr style="border-color: #00eeff; margin: 20px 0;">
         <ul style="line-height: 1.8; font-size: 18px;">
             <li><span class="highlight">W, A, S, D</span>: Di chuyển | <span class="highlight">Chuột</span>: Tương tác/Ngắm bắn.</li>
-            <li>Đầu tiên, lại gần và click vào <span class="highlight">Vũ Khí (Khối Xanh Lá)</span> trong phòng chuẩn bị để mở khóa chức năng bắn.</li>
-            <li>Sau đó, click vào Cổng Sắt để mở đường tiến vào <span class="highlight">Hành lang nguy hiểm</span>.</li>
-            <li>Boss sẽ <span class="highlight">tỉnh giấc và đẻ quái</span> nếu bạn đến gần. Tiêu diệt chúng để đoạt Dữ Liệu!</li>
-            <li>Nhấn phím <span class="highlight">J</span> để mở Sổ Ghi Chép. Khi đủ 2 dữ liệu, tìm Cửa Ra để nhập Mật Khẩu!</li>
+            <li>Lại gần và nhấp vào <span class="highlight">Vũ Khí (Khối Xanh Lá)</span> trong phòng chuẩn bị để trang bị súng và mở thanh Máu.</li>
+            <li>Đừng để quái chạm vào người! Bạn sẽ mất <span class="highlight">20 HP</span> mỗi lần bị tấn công.</li>
+            <li>Boss sẽ <span class="highlight">di chuyển liên tục và đẻ quái nhỏ</span> nếu bạn đến quá gần. Hãy tiêu diệt chúng!</li>
+            <li>Khi đủ 2 dữ liệu, tìm Cửa Ra (Đỏ chớp) để nhập Mật Khẩu thoát hiểm!</li>
         </ul>
     </div>
 
@@ -118,23 +142,23 @@
     <div id="password-ui">
         <button id="password-close">✖</button>
         <h2>CÁNH CỬA ĐÓNG KÍN</h2>
-        <div id="password-hint">(Gợi ý: Mở Sổ Ghi Chép [J] để xem lại dữ liệu và đoán mật khẩu phòng chống)</div>
-        <input type="text" id="password-input" placeholder="Nhập quy tắc phòng dịch..." autocomplete="off">
+        <div id="password-hint">(Gợi ý: Mở Sổ Ghi Chép [J] để xem lại các manh mối và tìm ra tên sự kiện lịch sử tương ứng)</div>
+        <input type="text" id="password-input" placeholder="Nhập sự kiện..." autocomplete="off">
         <br>
         <button id="password-btn">MỞ KHÓA</button>
         <div id="password-error">Mật khẩu không chính xác. Cửa vẫn đóng chặt!</div>
     </div>
 
     <div id="mission-update-ui">
-        <h2>⚠️ CẬP NHẬT NHIỆM VỤ ⚠️</h2>
-        <p style="font-size: 18px; line-height: 1.5;">Đã tiêu diệt toàn bộ Boss và đoạt đủ Dữ Liệu!</p>
-        <p style="font-size: 18px; line-height: 1.5; color: #aaddff;">Hệ thống định vị đã kích hoạt.<br><b style="color: #00eeff;">Cánh Cửa Thoát Hiểm đang chớp tắt ở cuối ngục tối</b>.<br>Hãy tìm đến đó và nhập mật khẩu!</p>
+        <h2>🎉 CHIẾN DỊCH THÀNH CÔNG 🎉</h2>
+        <p style="font-size: 18px; line-height: 1.5;">Đã tiêu diệt sạch bóng Virus, đại dịch đã hoàn toàn bị đẩy lùi!</p>
+        <p style="font-size: 18px; line-height: 1.5; color: #aaddff;">Hệ thống định vị đã kích hoạt.<br><b style="color: #00eeff;">Cánh Cửa Thoát Hiểm đang chớp tắt ở cuối khu vực</b>.<br>Hãy tìm đến đó và nhập mật khẩu để trốn thoát!</p>
         <button id="btn-continue-mission">RÕ!</button>
     </div>
 
     <div id="blocker">
-        <div class="game-title">CHIẾN DỊCH KHÁNG THỂ NĂM 2021<br>CHƯƠNG II: KHU VỰC CÁCH LY</div>
-        <div class="game-subtitle">Nhặt vũ khí ở Phòng Chuẩn Bị, vượt qua hành lang dài và tiêu diệt dịch bệnh</div>
+        <div class="game-title">CHIẾN DỊCH KHÁNG THỂ<br>CHƯƠNG II: KHU VỰC CÁCH LY</div>
+        <div class="game-subtitle">Cẩn thận lượng HP của bạn! Bắn hạ ác quỷ và sinh tồn!</div>
         <button class="menu-btn" id="btn-start">Xâm Nhập</button>
         <button class="menu-btn" id="btn-tutorial">Hướng Dẫn</button>
     </div>
@@ -147,7 +171,7 @@
         <div id="hud">
             Dữ liệu thu thập: <span id="score" style="color:#00eeff; font-weight:bold;">0 / 2</span><br>
             Quái vật đã diệt: <span id="kill-count" style="color:#fff; font-weight:bold;">0</span>
-            <div id="god-mode-indicator">[ GOD MODE: BẬT - SÚNG ONE-HIT ]</div>
+            <div id="god-mode-indicator">[ GOD MODE: BẬT - SÚNG ONE-HIT & BẤT TỬ ]</div>
         </div>
         
         <div id="journal-icon-container" title="Nhấn J để mở Sổ Ghi Chép">
@@ -156,6 +180,11 @@
         </div>
         
         <div id="hp-bars-container"></div>
+
+        <div id="player-hp-bg">
+            <div id="player-hp-label">MÁU (HP)</div>
+            <div id="player-hp-fill"></div>
+        </div>
     </div>
 
     <script type="module">
@@ -202,8 +231,14 @@
         let isMissionUpdateOpen = false;
         let isDoorGlowActive = false;
         
-        // TRẠNG THÁI VŨ KHÍ
         let hasGun = false;
+        let playerHp = 100;
+        const playerHpFill = document.getElementById('player-hp-fill');
+
+        function updatePlayerHP() {
+            if (playerHp < 0) playerHp = 0;
+            playerHpFill.style.width = playerHp + '%';
+        }
 
         let score = 0; const totalDocs = 2;
         let kills = 0;
@@ -224,7 +259,6 @@
         const floorMaterial = new THREE.MeshLambertMaterial({ color: 0x020617 }); 
         const ceilMaterial = new THREE.MeshLambertMaterial({ color: 0x020617 });
 
-        // TĂNG KÍCH THƯỚC TRẦN SÀN CHO MAP DÀI HƠN
         const floor = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), floorMaterial);
         floor.rotation.x = -Math.PI / 2; scene.add(floor);
         
@@ -242,9 +276,8 @@
         const boxes = [];
         const interactables = []; 
         const bosses = []; 
-        const minions = []; 
+        let minions = []; 
 
-        // MAP MỚI: KÉO DÀI KHOẢNG CÁCH TỪ PHÒNG CHUẨN BỊ (P) ĐẾN BOSS 1
         const mapGrid = [
             "WWWWWWWWWWWWWWW",
             "WWWWWWWEWWWWWWW",
@@ -252,10 +285,10 @@
             "WWWWWW...WWWWWW",
             "WWWWWW.v.WWWWWW",
             "WWWWWW...WWWWWW",
-            "WWWWWWWGWWWWWWW", // Cửa sắt chặn Boss 2
+            "WWWWWWWGWWWWWWW", 
             "WWWW.......WWWW",
             "WWWW.......WWWW",
-            "WWWW...2...WWWW", // Boss 2
+            "WWWW...2...WWWW", 
             "WWWW.......WWWW",
             "WWWW.......WWWW",
             "WWWWWW...WWWWWW",
@@ -263,25 +296,25 @@
             "WWWWWW...WWWWWW",
             "WWWWWW.v.WWWWWW",
             "WWWWWW...WWWWWW",
-            "WWWWWWWGWWWWWWW", // Cửa sắt chặn Boss 1
+            "WWWWWWWGWWWWWWW", 
             "WWWW.......WWWW",
             "WWWW.......WWWW",
-            "WWWW...1...WWWW", // Boss 1
+            "WWWW...1...WWWW", 
             "WWWW.......WWWW",
             "WWWW.......WWWW",
-            "WWWWWW...WWWWWW", // <-- HÀNH LANG MỚI DÀI HƠN
+            "WWWWWW...WWWWWW", 
             "WWWWWW.v.WWWWWW", 
             "WWWWWW...WWWWWW",
             "WWWWWW.v.WWWWWW",
             "WWWWWW...WWWWWW",
             "WWWWWW...WWWWWW",
             "WWWWWW.v.WWWWWW",
-            "WWWWWW...WWWWWW", // <-- HẾT HÀNH LANG
-            "WWWWWWWGWWWWWWW", // Cửa sắt xuất phát (Phòng Chuẩn bị)
-            "WWWW.......WWWW", // PHÒNG CHUẨN BỊ
-            "WWWW...U...WWWW", // VŨ KHÍ
+            "WWWWWW...WWWWWW", 
+            "WWWWWWWGWWWWWWW", 
+            "WWWW.......WWWW", 
+            "WWWW...U...WWWW", 
             "WWWW.......WWWW",
-            "WWWWWWWSWWWWWWW", // START
+            "WWWWWWWSWWWWWWW", 
             "WWWWWWWWWWWWWWW"
         ];
 
@@ -304,8 +337,8 @@
         const minionGeo = new THREE.IcosahedronGeometry(0.6, 0);
 
         const hintTexts = {
-            1: "chuyển đổi số, thích ứng an toàn",
-            2: "Kiểm soát dịch không chỉ bằng hành động nhanh, mà bằng chiến lược đúng. Kết nối dữ liệu hiệu quả sẽ giúp bạn kiểm soát sự lây lan."
+            1: "Từ khóa bảo mật:\n- Chuyển đổi số\n- Thích ứng an toàn",
+            2: "Thông điệp ẩn:\n“Kiểm soát dịch không chỉ bằng hành động nhanh, mà bằng chiến lược đúng.”\n“Kết nối dữ liệu hiệu quả sẽ giúp bạn kiểm soát sự lây lan.”"
         };
 
         function createBossHPBar() {
@@ -328,14 +361,16 @@
             interactables.push(doc); 
         }
 
-        function spawnMinionAt(x, y, z) {
+        function spawnMinionAt(x, y, z, isFromBoss = false) {
             const minion = new THREE.Mesh(minionGeo, minionMat.clone());
             const randX = x + (Math.random() - 0.5) * 2;
             const randZ = z + (Math.random() - 0.5) * 2;
             minion.position.set(randX, y, randZ);
             
+            if (isFromBoss) minion.scale.set(0.6, 0.6, 0.6);
+            
             minion.userData = { 
-                isMinion: true, isActive: false, hp: 2, speed: 3.5 + Math.random() * 1.5, 
+                isMinion: true, isActive: false, hp: 2, speed: 4.0 + Math.random() * 2.0, 
                 offset: Math.random() * 10, origEmissive: 0x047857 
             };
             scene.add(minion);
@@ -382,7 +417,8 @@
                     const hpBar = createBossHPBar();
                     boss1.userData = { 
                         isBoss: true, isActive: false, id: 1, hp: 10, maxHp: 10, hintText: hintTexts[1], 
-                        origEmissive: 0xaa2200, hpUI: hpBar, lastSpawnTime: performance.now() 
+                        origEmissive: 0xaa2200, hpUI: hpBar, lastSpawnTime: performance.now(),
+                        origX: x, origZ: z, targetX: x, targetZ: z 
                     };
                     scene.add(boss1);
                     bosses.push(boss1);
@@ -395,8 +431,9 @@
                     boss2.position.set(x, 2.5, z);
                     const hpBar = createBossHPBar();
                     boss2.userData = { 
-                        isBoss: true, isActive: false, id: 2, hp: 15, maxHp: 15, hintText: hintTexts[2], 
-                        origEmissive: 0x5500aa, hpUI: hpBar, lastSpawnTime: performance.now() 
+                        isBoss: true, isActive: false, id: 2, hp: 120, maxHp: 120, hintText: hintTexts[2], 
+                        origEmissive: 0x5500aa, hpUI: hpBar, lastSpawnTime: performance.now(),
+                        origX: x, origZ: z, targetX: x, targetZ: z
                     };
                     scene.add(boss2);
                     bosses.push(boss2);
@@ -405,7 +442,7 @@
                     bLight.position.set(x, 4, z);
                     scene.add(bLight);
                 } else if (char === 'v') {
-                    spawnMinionAt(x, 1.5, z);
+                    spawnMinionAt(x, 1.5, z, false);
                 }
             }
         }
@@ -415,7 +452,6 @@
         // --- UI EVENTS ---
         document.getElementById('btn-start').addEventListener('click', () => { 
             controls.lock(); 
-            // HIỆN TÂM NGẮM TRÒN KHI VÀO GAME
             if (!hasGun) document.getElementById('crosshair').style.display = 'block'; 
         });
         document.getElementById('btn-tutorial').addEventListener('click', () => { modalTut.style.display = 'block'; });
@@ -424,6 +460,20 @@
         function toggleGodMode() {
             godMode = !godMode;
             godModeIndicator.style.display = godMode ? 'block' : 'none';
+            
+            // TỰ ĐỘNG CẤP SÚNG NẾU BẬT GOD MODE (đỡ phải nhặt)
+            if (godMode && !hasGun) {
+                hasGun = true;
+                document.getElementById('crosshair').classList.add('armed');
+                document.getElementById('player-hp-bg').style.display = 'block';
+                document.getElementById('crosshair').style.display = 'block';
+                
+                const gunObj = interactables.find(obj => obj.userData.isGun);
+                if (gunObj) {
+                    scene.remove(gunObj);
+                    interactables.splice(interactables.indexOf(gunObj), 1);
+                }
+            }
         }
 
         function toggleJournal() {
@@ -432,7 +482,7 @@
                 if (collectedMessages.length === 0) {
                     journalList.innerHTML = '<p style="color: #888; text-align: center; font-style: italic;">Chưa có dữ liệu nào...</p>';
                 } else {
-                    journalList.innerHTML = collectedMessages.map((msg, idx) => `<div class="journal-item"><b>Băng VHS ${idx + 1}:</b> ${msg}</div>`).join('');
+                    journalList.innerHTML = collectedMessages.map((msg, idx) => `<div class="journal-item"><b>Băng VHS ${idx + 1}:</b>\n${msg}</div>`).join('');
                 }
                 journalUI.style.display = 'block';
                 document.exitPointerLock(); 
@@ -457,10 +507,9 @@
 
         passBtn.addEventListener('click', () => {
             const pwd = passInput.value.trim().toLowerCase();
-            // ĐÁP ÁN: 5k hoặc covid
             if (pwd === 'đại hội xiii' || pwd === 'dai hoi xiii') {
                 alert("Mật khẩu chính xác! Đang tải dữ liệu nhiệm vụ tiếp theo...");
-                location.reload(); 
+                window.location.href = 'man3.html';
             } else {
                 passError.style.display = 'block';
             }
@@ -482,8 +531,10 @@
             minimapContainer.style.display = 'block'; 
             journalIconContainerUI.style.display = 'flex';
             
-            // Luôn hiện tâm ngắm khi đang chơi
-            if (hasGun) document.getElementById('crosshair').classList.add('armed');
+            if (hasGun) {
+                document.getElementById('crosshair').classList.add('armed');
+                document.getElementById('player-hp-bg').style.display = 'block';
+            }
             document.getElementById('crosshair').style.display = 'block'; 
 
             document.getElementById('btn-start').innerText = "Tiếp Tục Bắn"; 
@@ -494,7 +545,8 @@
                 blocker.style.display = 'flex'; 
                 minimapContainer.style.display = 'none'; 
                 journalIconContainerUI.style.display = 'none';
-                document.getElementById('crosshair').style.display = 'none'; // Ẩn tâm ngắm khi ra menu
+                document.getElementById('crosshair').style.display = 'none'; 
+                document.getElementById('player-hp-bg').style.display = 'none';
             } else {
                 minimapContainer.style.display = 'none'; 
                 journalIconContainerUI.style.display = 'none';
@@ -528,20 +580,19 @@
             raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
             let interacted = false;
 
-            // 1. TƯƠNG TÁC (NHẶT SÚNG / CỔNG SẮT / NHẶT ĐỒ / MỞ CỬA)
             const intHits = raycaster.intersectObjects(interactables);
             if (intHits.length > 0 && (intHits[0].distance < 8 || godMode)) { 
                 const obj = intHits[0].object;
 
                 if (obj.userData.isGun) {
-                    // NHẶT SÚNG - ĐỔI TÂM NGẮM THÀNH CHỮ THẬP CHIẾN ĐẤU
                     hasGun = true;
                     scene.remove(obj);
                     interactables.splice(interactables.indexOf(obj), 1);
                     
                     document.getElementById('crosshair').classList.add('armed');
+                    document.getElementById('player-hp-bg').style.display = 'block';
                     
-                    alert("⚠️ CẢNH BÁO HỆ THỐNG ⚠️\nSắp có một loại virus tên là Covid xâm nhập!\nHãy dùng vũ khí này hạ gục vi khuẩn để nhận được gợi ý thoát khỏi nơi này.");
+                    alert("⚠️ CẢNH BÁO HỆ THỐNG ⚠️\nSắp có một loại virus tên là Covid xâm nhập!\nHãy dùng vũ khí này tiêu diệt chúng để nhận được manh mối thoát khỏi nơi này.");
                     interacted = true;
                 }
                 else if (obj.userData.isGate) {
@@ -576,21 +627,19 @@
                 }
             }
 
-            // NẾU CHƯA CÓ SÚNG THÌ KHÔNG THỂ BẮN 
             if (!hasGun) return;
 
             if (!interacted) {
-                // HIỆU ỨNG BẮN
                 const crosshair = document.getElementById('crosshair');
                 crosshair.classList.add('crosshair-fire');
                 setTimeout(() => crosshair.classList.remove('crosshair-fire'), 100);
                 
                 const flash = document.getElementById('flash-overlay');
+                flash.style.backgroundColor = 'rgba(0, 238, 255, 0.05)';
                 flash.style.opacity = 1;
                 setTimeout(() => flash.style.opacity = 0, 60); 
             }
 
-            // 2. BẮN BOSS
             if (!interacted && bosses.length > 0) {
                 const bossHits = raycaster.intersectObjects(bosses);
                 if (bossHits.length > 0) {
@@ -614,7 +663,6 @@
                 }
             }
 
-            // 3. BẮN QUÁI NHỎ
             if (!interacted && minions.length > 0) {
                 const minionHits = raycaster.intersectObjects(minions);
                 if (minionHits.length > 0) {
@@ -627,7 +675,8 @@
 
                         if (m.userData.hp <= 0) {
                             scene.remove(m);
-                            minions.splice(minions.indexOf(m), 1);
+                            const index = minions.indexOf(m);
+                            if (index > -1) minions.splice(index, 1);
                             kills++;
                             document.getElementById('kill-count').innerText = kills;
                         }
@@ -691,9 +740,13 @@
 
         document.addEventListener('keydown', (e) => { 
             if (e.key) {
+                // XỬ LÝ NHẬP MÃ GOD MODE
                 keyBuffer += e.key.toLowerCase();
                 if (keyBuffer.length > 3) keyBuffer = keyBuffer.slice(-3);
-                if (keyBuffer === 'vnr') { toggleGodMode(); keyBuffer = ""; }
+                if (keyBuffer === 'vnr') { 
+                    toggleGodMode(); 
+                    keyBuffer = ""; 
+                }
             }
 
             if (isReading || isPasswordPrompt || isJournalOpen || isMissionUpdateOpen) return; 
@@ -715,7 +768,7 @@
         });
         window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
 
-        const AGGRO_DIST_BOSS = 30;
+        const AGGRO_DIST_BOSS = 18;
         const AGGRO_DIST_MINION = 20;
 
         function animate() {
@@ -743,6 +796,19 @@
                 }
 
                 if (b.userData.isActive) {
+                    let dx = b.userData.targetX - b.position.x;
+                    let dz = b.userData.targetZ - b.position.z;
+                    let dist = Math.sqrt(dx*dx + dz*dz);
+                    
+                    if (dist < 1) {
+                        b.userData.targetX = b.userData.origX + (Math.random() - 0.5) * 16;
+                        b.userData.targetZ = b.userData.origZ + (Math.random() - 0.5) * 16;
+                    } else {
+                        let bSpeed = 6.0 * delta;
+                        b.position.x += (dx/dist) * bSpeed;
+                        b.position.z += (dz/dist) * bSpeed;
+                    }
+
                     b.rotation.y += 0.02;
                     b.rotation.x += Math.sin(time * 0.002) * 0.02;
                     b.position.y = 2.5 + Math.sin(time * 0.003 + b.userData.id) * 0.5;
@@ -764,9 +830,9 @@
                     }
 
                     if (controls.isLocked && !isReading && !isPasswordPrompt && !isJournalOpen && !isMissionUpdateOpen) {
-                        if (time - b.userData.lastSpawnTime > 3500) {
+                        if (time - b.userData.lastSpawnTime > 2500) {
                             if (minions.length < 25) { 
-                                spawnMinionAt(b.position.x, b.position.y, b.position.z);
+                                spawnMinionAt(b.position.x, b.position.y, b.position.z, true);
                                 b.scale.set(1.3, 1.3, 1.3);
                                 setTimeout(() => { if(b) b.scale.set(1, 1, 1); }, 150);
                             }
@@ -795,6 +861,29 @@
                         dirToPlayer.y = 0; 
                         dirToPlayer.normalize();
                         m.position.add(dirToPlayer.multiplyScalar(m.userData.speed * delta)); 
+                        
+                        if (distToPlayer < 2.0) {
+                            playerHp -= godMode ? 0 : 20; 
+                            updatePlayerHP();
+                            
+                            scene.remove(m);
+                            const index = minions.indexOf(m);
+                            if (index > -1) minions.splice(index, 1);
+                            
+                            const flash = document.getElementById('flash-overlay');
+                            flash.style.backgroundColor = 'rgba(255, 0, 0, 0.4)';
+                            flash.style.opacity = 1;
+                            setTimeout(() => {
+                                flash.style.opacity = 0;
+                                setTimeout(() => flash.style.backgroundColor = 'rgba(0, 238, 255, 0.03)', 100);
+                            }, 100);
+
+                            if (playerHp <= 0) {
+                                document.exitPointerLock();
+                                alert("BẠN ĐÃ TỬ TRẬN!\nLượng Virus trong máu quá cao. Hệ thống chuẩn bị reset...");
+                                location.reload();
+                            }
+                        }
                     }
                 }
             });
